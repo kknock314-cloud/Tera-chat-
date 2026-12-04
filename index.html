@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#517DA2" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Tera Chat</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+
+  <!-- React 18 + Babel + Supabase v2 UMD -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    html, body, #root {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Roboto", "Segoe UI", Helvetica, Arial, sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 128, 0.35);
+      border-radius: 99px;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .screen-enter {
+      animation: slideInRight 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Pre-configured for your Tera Chat project)
+    // =========================================================================
+    const SUPABASE_URL = 'https://ayhqgfvxmtgwaxfvmbpg.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_s29SEH__U_d2XFWCK4BklA_LMGoBX4J';
+
+    const supabaseClient = (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // =========================================================================
+    // 2. THEMES (Telegram Android Light, Dark & Carbon Blue)
+    // =========================================================================
+    const THEMES = {
+      light: {
+        name: 'Light',
+        topBar: '#517DA2',
+        topBarText: '#FFFFFF',
+        topBarSub: 'rgba(255,255,255,0.8)',
+        bg: '#FFFFFF',
+        bgSecondary: '#F1F3F5',
+        chatBg: '#D8E3EC',
+        chatPattern: 'radial-gradient(rgba(81,125,162,0.12) 1px, transparent 1px)',
+        textPrimary: '#1C2733',
+        textSecondary: '#707579',
+        divider: '#E6E9EC',
+        accent: '#3390EC',
+        badgeBg: '#4ECC5E',
+        badgeMuted: '#C4C9CC',
+        bubbleOut: '#EEFFDE',
+        bubbleIn: '#FFFFFF',
+        bubbleOutTime: '#4FAE4E',
+        bubbleInTime: '#8D969E',
+        replyBar: '#3390EC',
+        drawerBg: '#FFFFFF',
+        drawerHeader: '#517DA2',
+        inputBg: '#FFFFFF',
+        cardBg: '#FFFFFF',
+      },
+      dark: {
+        name: 'Dark',
+        topBar: '#212D3B',
+        topBarText: '#FFFFFF',
+        topBarSub: '#8A9AA9',
+        bg: '#17212B',
+        bgSecondary: '#0E1621',
+        chatBg: '#0E1621',
+        chatPattern: 'radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)',
+        textPrimary: '#F5F5F5',
+        textSecondary: '#7F91A4',
+        divider: '#101921',
+        accent: '#5288C1',
+        badgeBg: '#5288C1',
+        badgeMuted: '#3E5266',
+        bubbleOut: '#2B5278',
+        bubbleIn: '#182533',
+        bubbleOutTime: '#7DA8D3',
+        bubbleInTime: '#6D7F8F',
+        replyBar: '#64B5EF',
+        drawerBg: '#17212B',
+        drawerHeader: '#212D3B',
+        inputBg: '#17212B',
+        cardBg: '#17212B',
+      },
+      carbon: {
+        name: 'Carbon Blue',
+        topBar: '#0B121C',
+        topBarText: '#FFFFFF',
+        topBarSub: '#60A5FA',
+        bg: '#05080D',
+        bgSecondary: '#0A0F18',
+        chatBg: '#05080D',
+        chatPattern: 'radial-gradient(rgba(59,130,246,0.08) 1px, transparent 1px)',
+        textPrimary: '#F1F5F9',
+        textSecondary: '#64748B',
+        divider: '#111827',
+        accent: '#2563EB',
+        badgeBg: '#2563EB',
+        badgeMuted: '#1E293B',
+        bubbleOut: '#1D4ED8',
+        bubbleIn: '#0F172A',
+        bubbleOutTime: '#93C5FD',
+        bubbleInTime: '#64748B',
+        replyBar: '#3B82F6',
+        drawerBg: '#080C14',
+        drawerHeader: '#0F172A',
+        inputBg: '#0B121C',
+        cardBg: '#0B121C',
+      }
+    };
+
+    // =========================================================================
+    // 3. INITIAL CHATS & CONTACTS (Synced with Live Supabase Rooms)
+    // =========================================================================
+    const DEFAULT_CHATS = [
+      {
+        id: 'global-lounge',
+        name: 'Tera Chat Global Lounge',
+        username: '@terachat_global',
+        folder: 'All',
+        type: 'group',
+        members: 'Live Public Room • Everyone',
+        online: true,
+        color: '#2AABEE',
+        initials: 'TC',
+        pinned: true,
+        muted: false,
+        bio: 'Official real-time public room for Tera Chat users. Send a message to see instant Supabase sync!',
+      },
+      {
+        id: 'cricket-hub',
+        name: 'Cricket & Pitch Talk',
+        username: '@cricket_live',
+        folder: 'Channels',
+        type: 'group',
+        members: 'Live Match Room',
+        online: true,
+        color: '#10B981',
+        initials: 'CR',
+        pinned: true,
+        muted: false,
+        bio: 'Live match discussions, pitch reports, and innings stats.',
+      },
+      {
+        id: 'saved-messages',
+        name: 'Saved Messages',
+        username: '@saved',
+        folder: 'Personal',
+        type: 'personal',
+        members: 'Cloud Storage',
+        online: true,
+        color: '#3B82F6',
+        initials: 'SM',
+        pinned: false,
+        muted: false,
+        bio: 'Your personal cloud notes synced across all your devices.',
+      },
+      {
+        id: 'aarav-sharma',
+        name: 'Aarav Sharma',
+        username: '@aarav_dev',
+        phone: '+91 98765 43210',
+        folder: 'Personal',
+        type: 'personal',
+        members: 'online',
+        online: true,
+        color: '#8B5CF6',
+        initials: 'AS',
+        pinned: false,
+        muted: false,
+        bio: 'Building fast mobile apps & PWAs.',
+      },
+      {
+        id: 'rohan-verma',
+        name: 'Rohan Verma',
+        username: '@rohan_v',
+        phone: '+91 91234 56780',
+        folder: 'Work',
+        type: 'personal',
+        members: 'last seen recently',
+        online: false,
+        color: '#F59E0B',
+        initials: 'RV',
+        pinned: false,
+        muted: true,
+        bio: 'Product Designer • Android UI/UX',
+      }
+    ];
+
+    const WAVEFORM_BARS = [
+      18, 32, 48, 26, 62, 85, 70, 44, 30, 55, 92, 78, 60, 38, 25, 48, 82, 95, 68, 42,
+      30, 58, 76, 88, 52, 34, 22, 46, 72, 64, 40, 28, 50, 78, 60, 36, 24, 42, 30, 18
+    ];
+
+    function serializeContent(payload) {
+      if (typeof payload === 'string') return payload;
+      return '__TC_PAYLOAD__' + JSON.stringify(payload);
+    }
+
+    function parseContent(raw) {
+      if (typeof raw === 'string' && raw.startsWith('__TC_PAYLOAD__')) {
+        try {
+          const obj = JSON.parse(raw.slice('__TC_PAYLOAD__'.length));
+          return {
+            kind: obj.kind || 'text',
+            text: obj.text || '',
+            replyTo: obj.replyTo || null,
+            duration: obj.duration || '0:08',
+          };
+        } catch (e) {
+          return { kind: 'text', text: raw, replyTo: null };
+        }
+      }
+      return { kind: 'text', text: raw || '', replyTo: null };
+    }
+
+    function formatTime(isoString) {
+      if (!isoString) return '';
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+    }
+
+    // =========================================================================
+    // 4. SVG ICONS
+    // =========================================================================
+    const Icon = ({ name, size = 22, color = 'currentColor' }) => {
+      const props = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: color, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' };
+      switch (name) {
+        case 'menu':
+          return <svg {...props}><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
+        case 'search':
+          return <svg {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+        case 'back':
+          return <svg {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>;
+        case 'send':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill={color}><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>;
+        case 'mic':
+          return <svg {...props}><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>;
+        case 'check-double':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 6 7 17 2 12"/><polyline points="22 10 11 21 8.5 18.5"/></svg>;
+        case 'pin':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill={color}><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>;
+        case 'pencil':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill={color}><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.003 1.003 0 0 0 0-1.42l-2.34-2.34a1.003 1.003 0 0 0-1.42 0l-1.83 1.83 3.75 3.75 1.84-1.82z"/></svg>;
+        case 'users':
+          return <svg {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+        case 'user':
+          return <svg {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+        case 'settings':
+          return <svg {...props}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
+        case 'bell':
+          return <svg {...props}><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>;
+        case 'play':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill={color}><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+        case 'pause':
+          return <svg width={size} height={size} viewBox="0 0 24 24" fill={color}><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
+        case 'reply':
+          return <svg {...props}><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>;
+        case 'close':
+          return <svg {...props}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+        case 'phone':
+          return <svg {...props}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>;
+        case 'bookmark':
+          return <svg {...props}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>;
+        case 'sun':
+          return <svg {...props}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>;
+        case 'moon':
+          return <svg {...props}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>;
+        default:
+          return null;
+      }
+    };
+
+    // =========================================================================
+    // 5. VOICE MESSAGE WAVEFORM COMPONENT
+    // =========================================================================
+    const VoiceBubblePlayer = ({ isOut, theme, duration = '0:08', msgId, activeVoiceId, setActiveVoiceId }) => {
+      const isPlaying = activeVoiceId === msgId;
+      const [progress, setProgress] = useState(0);
+      const [speed, setSpeed] = useState(1);
+
+      useEffect(() => {
+        if (!isPlaying) return;
+        const interval = setInterval(() => {
+          setProgress((prev) => {
+            if (prev >= 100) {
+              setActiveVoiceId(null);
+              return 0;
+            }
+            return prev + (2.5 * speed);
+          });
+        }, 120);
+        return () => clearInterval(interval);
+      }, [isPlaying, speed]);
+
+      const togglePlay = (e) => {
+        e.stopPropagation();
+        if (isPlaying) {
+          setActiveVoiceId(null);
+        } else {
+          if (progress >= 100) setProgress(0);
+          setActiveVoiceId(msgId);
+        }
+      };
+
+      const cycleSpeed = (e) => {
+        e.stopPropagation();
+        setSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1));
+      };
+
+      const btnBg = isOut ? (theme.name === 'Light' ? '#4FAE4E' : '#5288C1') : theme.accent;
+      const activeBar = isOut ? (theme.name === 'Light' ? '#4FAE4E' : '#8CC2FF') : theme.accent;
+      const inactiveBar = isOut ? 'rgba(128,160,190,0.4)' : 'rgba(128,128,128,0.32)';
+
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 215, padding: '2px 0' }}>
+          <button
+            onClick={togglePlay}
+            style={{
+              width: 40, height: 40, borderRadius: '50%', border: 'none',
+              background: btnBg, color: '#FFF', display: 'flex', alignItems: 'center',
+              justifyContent: 'center', cursor: 'pointer', flexShrink: 0
+            }}
+          >
+            <Icon name={isPlaying ? 'pause' : 'play'} size={18} color="#FFFFFF" />
+          </button>
+
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                setProgress(pct);
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: 2, height: 24, cursor: 'pointer' }}
+            >
+              {WAVEFORM_BARS.slice(0, 28).map((val, idx) => {
+                const barPct = (idx / 28) * 100;
+                const filled = barPct <= progress;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      width: 3,
+                      height: `${Math.max(18, val)}%`,
+                      borderRadius: 2,
+                      background: filled ? activeBar : inactiveBar,
+                      transition: 'background 0.1s'
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 11, color: isOut ? theme.bubbleOutTime : theme.bubbleInTime }}>
+              <span>{isPlaying ? `0:0${Math.min(8, Math.floor((progress / 100) * 8))}` : duration}</span>
+              <button
+                onClick={cycleSpeed}
+                style={{
+                  border: 'none', borderRadius: 6, padding: '1px 5px', fontSize: 10, fontWeight: 700,
+                  background: 'rgba(128,128,128,0.18)', color: 'inherit', cursor: 'pointer'
+                }}
+              >
+                {speed}x
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 6. MAIN APP COMPONENT
+    // =========================================================================
+    function App() {
+      const [themeKey, setThemeKey] = useState(() => localStorage.getItem('tc_theme') || 'dark');
+      const theme = THEMES[themeKey] || THEMES.dark;
+
+      const [fontSize, setFontSize] = useState(() => Number(localStorage.getItem('tc_font_size')) || 15);
+
+      const [currentUser, setCurrentUser] = useState(() => {
+        const saved = localStorage.getItem('tc_user');
+        if (saved) {
+          try { return JSON.parse(saved); } catch (e) {}
+        }
+        const randId = Math.floor(1000 + Math.random() * 9000);
+        return {
+          name: `TeraUser_${randId}`,
+          username: `@tera_${randId}`,
+          phone: '+91 90000 00000',
+          bio: 'Using Tera Chat real-time Android app!',
+          needsSetup: true,
+        };
+      });
+
+      const [chats, setChats] = useState(() => {
+        const saved = localStorage.getItem('tc_custom_chats');
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            return [...DEFAULT_CHATS, ...parsed];
+          } catch (e) {}
+        }
+        return DEFAULT_CHATS;
+      });
+
+      const [screen, setScreen] = useState('list');
+      const [activeChatId, setActiveChatId] = useState(null);
+      const [profileTarget, setProfileTarget] = useState(null);
+      const [drawerOpen, setDrawerOpen] = useState(false);
+
+      const [searchOpen, setSearchOpen] = useState(false);
+      const [searchQuery, setSearchQuery] = useState('');
+      const [activeFolder, setActiveFolder] = useState('All');
+      const [drafts, setDrafts] = useState({});
+
+      const [messagesByChat, setMessagesByChat] = useState({});
+      const [unreadCounts, setUnreadCounts] = useState({});
+      const [realtimeStatus, setRealtimeStatus] = useState('connecting');
+      const [dbErrorMsg, setDbErrorMsg] = useState('');
+
+      const [inputText, setInputText] = useState('');
+      const [replyingTo, setReplyingTo] = useState(null);
+      const [sending, setSending] = useState(false);
+      const [activeVoiceId, setActiveVoiceId] = useState(null);
+
+      const [newRoomModal, setNewRoomModal] = useState(false);
+      const [newRoomName, setNewRoomName] = useState('');
+      const [contactSort, setContactSort] = useState('seen');
+
+      const [notifPrefs, setNotifPrefs] = useState(() => {
+        const saved = localStorage.getItem('tc_notif_prefs');
+        if (saved) {
+          try { return JSON.parse(saved); } catch (e) {}
+        }
+        return {
+          privateChats: true,
+          groups: true,
+          channels: true,
+          calls: true,
+          badgeCounter: true,
+          inAppSounds: true,
+          inAppVibrate: true,
+          inAppPreview: true,
+          contactJoined: true,
+          pinnedMessages: true,
+        };
+      });
+
+      const messagesEndRef = useRef(null);
+
+      useEffect(() => {
+        localStorage.setItem('tc_theme', themeKey);
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme.topBar);
+      }, [themeKey, theme.topBar]);
+
+      useEffect(() => {
+        localStorage.setItem('tc_font_size', String(fontSize));
+      }, [fontSize]);
+
+      useEffect(() => {
+        localStorage.setItem('tc_user', JSON.stringify(currentUser));
+      }, [currentUser]);
+
+      useEffect(() => {
+        localStorage.setItem('tc_notif_prefs', JSON.stringify(notifPrefs));
+      }, [notifPrefs]);
+
+      useEffect(() => {
+        if (!supabaseClient) {
+          setRealtimeStatus('error');
+          setDbErrorMsg('Supabase client not initialized.');
+          return;
+        }
+
+        let channel = null;
+
+        async function initRealtime() {
+          try {
+            setRealtimeStatus('connecting');
+            const { data, error } = await supabaseClient
+              .from('messages')
+              .select('*')
+              .order('created_at', { ascending: true })
+              .limit(400);
+
+            if (error) {
+              setRealtimeStatus('error');
+              setDbErrorMsg(error.message || 'Database connection error');
+              return;
+            }
+
+            const grouped = {};
+            (data || []).forEach((row) => {
+              if (!grouped[row.chat_id]) grouped[row.chat_id] = [];
+              grouped[row.chat_id].push(row);
+            });
+            setMessagesByChat(grouped);
+            setRealtimeStatus('live');
+            setDbErrorMsg('');
+
+            channel = supabaseClient
+              .channel('tera-chat-realtime-all')
+              .on(
+                'postgres_changes',
+                { event: 'INSERT', schema: 'public', table: 'messages' },
+                (payload) => {
+                  const newRow = payload.new;
+                  if (!newRow) return;
+
+                  setMessagesByChat((prev) => {
+                    const existing = prev[newRow.chat_id] || [];
+                    if (existing.some((m) => m.id === newRow.id)) return prev;
+                    return {
+                      ...prev,
+                      [newRow.chat_id]: [...existing, newRow],
+                    };
+                  });
+
+                  setActiveChatId((currentOpenId) => {
+                    if (currentOpenId !== newRow.chat_id && newRow.sender_name !== currentUser.name) {
+                      setUnreadCounts((u) => ({
+                        ...u,
+                        [newRow.chat_id]: (u[newRow.chat_id] || 0) + 1,
+                      }));
+                    }
+                    return currentOpenId;
+                  });
+                }
+              )
+              .subscribe((status) => {
+                if (status === 'SUBSCRIBED') {
+                  setRealtimeStatus('live');
+                }
+              });
+          } catch (err) {
+            setRealtimeStatus('error');
+            setDbErrorMsg(err.message || 'Connection error');
+          }
+        }
+
+        initRealtime();
+
+        return () => {
+          if (channel && supabaseClient) {
+            supabaseClient.removeChannel(channel);
+          }
+        };
+      }, [currentUser.name]);
+
+      useEffect(() => {
+        if (screen === 'chat' && messagesEndRef.current) {
+          messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, [screen, activeChatId, messagesByChat]);
+
+      const openChat = (chatId) => {
+        setActiveChatId(chatId);
+        setUnreadCounts((prev) => ({ ...prev, [chatId]: 0 }));
+        setInputText(drafts[chatId] || '');
+        setReplyingTo(null);
+        setScreen('chat');
+      };
+
+      const closeChat = () => {
+        if (activeChatId) {
+          setDrafts((prev) => ({ ...prev, [activeChatId]: inputText.trim() }));
+        }
+        setActiveVoiceId(null);
+        setActiveChatId(null);
+        setScreen('list');
+      };
+
+      const handleSendMessage = async (voiceDuration = null) => {
+        if (!activeChatId || sending) return;
+        const cleanText = inputText.trim();
+        if (!cleanText && !voiceDuration) return;
+
+        const payloadContent = voiceDuration
+          ? serializeContent({ kind: 'voice', duration: voiceDuration, replyTo: replyingTo })
+          : replyingTo
+          ? serializeContent({ kind: 'text', text: cleanText, replyTo: replyingTo })
+          : cleanText;
+
+        setInputText('');
+        setReplyingTo(null);
+        setDrafts((prev) => ({ ...prev, [activeChatId]: '' }));
+        setSending(true);
+
+        try {
+          if (supabaseClient && realtimeStatus === 'live') {
+            const { data, error } = await supabaseClient
+              .from('messages')
+              .insert([
+                {
+                  chat_id: activeChatId,
+                  sender_name: currentUser.name,
+                  content: payloadContent,
+                },
+              ])
+              .select()
+              .single();
+
+            if (error) {
+              alert('Send error: ' + error.message);
+            } else if (data) {
+              setMessagesByChat((prev) => {
+                const list = prev[activeChatId] || [];
+                if (list.some((m) => m.id === data.id)) return prev;
+                return { ...prev, [activeChatId]: [...list, data] };
+              });
+            }
+          } else {
+            const localMsg = {
+              id: 'local-' + Date.now(),
+              chat_id: activeChatId,
+              sender_name: currentUser.name,
+              content: payloadContent,
+              created_at: new Date().toISOString(),
+            };
+            setMessagesByChat((prev) => ({
+              ...prev,
+              [activeChatId]: [...(prev[activeChatId] || []), localMsg],
+            }));
+          }
+        } finally {
+          setSending(false);
+        }
+      };
+
+      const handleCreateRoom = () => {
+        const name = newRoomName.trim();
+        if (!name) return;
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Math.floor(100 + Math.random() * 899);
+        const newChat = {
+          id: slug,
+          name,
+          username: '@' + slug.replace(/-/g, '_'),
+          folder: 'Personal',
+          type: 'group',
+          members: 'Real-Time Room',
+          online: true,
+          color: '#0EA5E9',
+          initials: name.slice(0, 2).toUpperCase(),
+          pinned: false,
+          muted: false,
+          bio: `Custom real-time room: ${name}`,
+        };
+        const updated = [...chats, newChat];
+        setChats(updated);
+        const customOnly = updated.filter((c) => !DEFAULT_CHATS.some((d) => d.id === c.id));
+        localStorage.setItem('tc_custom_chats', JSON.stringify(customOnly));
+        setNewRoomName('');
+        setNewRoomModal(false);
+        openChat(slug);
+      };
+
+      const activeChat = chats.find((c) => c.id === activeChatId) || chats[0];
+
+      const filteredChats = useMemo(() => {
+        return chats.filter((chat) => {
+          const matchesFolder = activeFolder === 'All' || chat.folder === activeFolder;
+          const q = searchQuery.toLowerCase().trim();
+          if (!q) return matchesFolder;
+          const msgs = messagesByChat[chat.id] || [];
+          const hasMatchingMsg = msgs.some((m) => parseContent(m.content).text.toLowerCase().includes(q));
+          return matchesFolder && (chat.name.toLowerCase().includes(q) || hasMatchingMsg);
+        });
+      }, [chats, activeFolder, searchQuery, messagesByChat]);
+
+      const renderNameSetupModal = () => {
+        if (!currentUser.needsSetup) return null;
+        return (
+          <div style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.68)', zIndex: 999,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
+          }}>
+            <div style={{
+              width: '100%', maxWidth: 360, background: theme.cardBg, color: theme.textPrimary,
+              borderRadius: 16, padding: 22, boxShadow: '0 12px 36px rgba(0,0,0,0.45)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                <img src="./icon-192.png" alt="Tera Chat" style={{ width: 44, height: 44, borderRadius: 12 }} />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 18 }}>Welcome to Tera Chat</div>
+                  <div style={{ fontSize: 12, color: theme.textSecondary }}>Set your display name for live chat</div>
+                </div>
+              </div>
+              <input
+                type="text"
+                value={currentUser.name}
+                onChange={(e) => setCurrentUser({ ...currentUser, name: e.target.value })}
+                placeholder="Enter your name"
+                style={{
+                  width: '100%', padding: '12px 14px', borderRadius: 10,
+                  border: `1.5px solid ${theme.accent}`, background: theme.bgSecondary,
+                  color: theme.textPrimary, fontSize: 15, outline: 'none', marginBottom: 14
+                }}
+              />
+              <button
+                onClick={() => {
+                  const clean = currentUser.name.trim() || 'TeraUser';
+                  setCurrentUser({
+                    ...currentUser,
+                    name: clean,
+                    username: '@' + clean.toLowerCase().replace(/[^a-z0-9]/g, '_'),
+                    needsSetup: false
+                  });
+                }}
+                style={{
+                  width: '100%', padding: '12px', borderRadius: 10, border: 'none',
+                  background: theme.accent, color: '#FFF', fontWeight: 700, fontSize: 15, cursor: 'pointer'
+                }}
+              >
+                Start Messaging
+              </button>
+            </div>
+          </div>
+        );
+      };
+
+      const renderDrawer = () => {
+        if (!drawerOpen) return null;
+        return (
+          <div
+            onClick={() => setDrawerOpen(false)}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 500, display: 'flex' }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: 285, maxWidth: '82vw', height: '100%', background: theme.drawerBg,
+                display: 'flex', flexDirection: 'column', boxShadow: '4px 0 24px rgba(0,0,0,0.35)'
+              }}
+            >
+              <div style={{ background: theme.drawerHeader, padding: '28px 18px 16px', color: '#FFF' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
+                  <div
+                    onClick={() => { setDrawerOpen(false); setProfileTarget(null); setScreen('profile'); }}
+                    style={{
+                      width: 60, height: 60, borderRadius: '50%', background: theme.accent,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: 22, fontWeight: 700, cursor: 'pointer', border: '2px solid rgba(255,255,255,0.35)'
+                    }}
+                  >
+                    {currentUser.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <button
+                    onClick={() => setThemeKey((k) => (k === 'light' ? 'dark' : k === 'dark' ? 'carbon' : 'light'))}
+                    style={{ background: 'rgba(255,255,255,0.14)', border: 'none', borderRadius: '50%', width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', cursor: 'pointer' }}
+                    title="Switch Theme"
+                  >
+                    <Icon name={themeKey === 'light' ? 'moon' : 'sun'} size={20} color="#FFF" />
+                  </button>
+                </div>
+                <div style={{ fontWeight: 600, fontSize: 16 }}>{currentUser.name}</div>
+                <div style={{ fontSize: 13, opacity: 0.8, marginTop: 2 }}>{currentUser.username} • {theme.name} Theme</div>
+              </div>
+
+              <div style={{ flex: 1, padding: '8px 0', overflowY: 'auto' }}>
+                {[
+                  { icon: 'user', label: 'My Profile', action: () => { setProfileTarget(null); setScreen('profile'); } },
+                  { icon: 'users', label: 'New Real-Time Room', action: () => setNewRoomModal(true) },
+                  { icon: 'users', label: 'Contacts', action: () => setScreen('contacts') },
+                  { icon: 'bookmark', label: 'Saved Messages', action: () => openChat('saved-messages') },
+                  { icon: 'settings', label: 'Settings', action: () => setScreen('settings') },
+                  { icon: 'bell', label: 'Notification Settings', action: () => setScreen('notifications') },
+                ].map((item, i) => (
+                  <div
+                    key={i}
+                    onClick={() => { setDrawerOpen(false); item.action(); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 20, padding: '13px 20px',
+                      color: theme.textPrimary, fontSize: 15, fontWeight: 500, cursor: 'pointer'
+                    }}
+                  >
+                    <Icon name={item.icon} size={21} color={theme.textSecondary} />
+                    <span>{item.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ padding: '14px 18px', borderTop: `1px solid ${theme.divider}`, fontSize: 12, color: theme.textSecondary }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{
+                    width: 8, height: 8, borderRadius: '50%',
+                    background: realtimeStatus === 'live' ? '#22C55E' : realtimeStatus === 'connecting' ? '#F59E0B' : '#EF4444',
+                    animation: 'pulseDot 1.6s infinite'
+                  }} />
+                  <span style={{ fontWeight: 600, color: theme.textPrimary }}>
+                    {realtimeStatus === 'live' ? 'Supabase Realtime Active' : realtimeStatus === 'connecting' ? 'Connecting to Supabase...' : 'Database Table Needed'}
+                  </span>
+                </div>
+                <div style={{ marginTop: 4, opacity: 0.75 }}>Tera Chat Android PWA v1.0</div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const renderChatListScreen = () => {
+        const folders = ['All', 'Personal', 'Work', 'Channels'];
+
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.bg }}>
+            <div style={{ background: theme.topBar, color: theme.topBarText, paddingTop: 'env(safe-area-inset-top)' }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 12px', gap: 14 }}>
+                {searchOpen ? (
+                  <>
+                    <button onClick={() => { setSearchOpen(false); setSearchQuery(''); }} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                      <Icon name="back" size={23} color="#FFF" />
+                    </button>
+                    <input
+                      autoFocus
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search chats or messages..."
+                      style={{
+                        flex: 1, background: 'transparent', border: 'none', color: '#FFF',
+                        fontSize: 16, outline: 'none'
+                      }}
+                    />
+                    {searchQuery && (
+                      <button onClick={() => setSearchQuery('')} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer' }}>
+                        <Icon name="close" size={20} color="#FFF" />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <button onClick={() => setDrawerOpen(true)} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                      <Icon name="menu" size={23} color="#FFF" />
+                    </button>
+                    <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: 0.2 }}>Tera Chat</span>
+                      <span
+                        title={realtimeStatus === 'live' ? 'Realtime Connected' : dbErrorMsg}
+                        style={{
+                          fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
+                          background: realtimeStatus === 'live' ? 'rgba(34,197,94,0.25)' : 'rgba(239,68,68,0.28)',
+                          color: realtimeStatus === 'live' ? '#86EFAC' : '#FCA5A5',
+                          display: 'inline-flex', alignItems: 'center', gap: 4
+                        }}
+                      >
+                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: realtimeStatus === 'live' ? '#4ADE80' : '#F87171' }} />
+                        {realtimeStatus === 'live' ? 'LIVE' : 'SQL'}
+                      </span>
+                    </div>
+                    <button onClick={() => setSearchOpen(true)} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                      <Icon name="search" size={22} color="#FFF" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', padding: '0 8px', overflowX: 'auto' }}>
+                {folders.map((folder) => {
+                  const active = activeFolder === folder;
+                  return (
+                    <button
+                      key={folder}
+                      onClick={() => setActiveFolder(folder)}
+                      style={{
+                        flex: 1, padding: '10px 12px', background: 'none', border: 'none',
+                        color: active ? '#FFFFFF' : 'rgba(255,255,255,0.68)',
+                        fontWeight: 600, fontSize: 13.5, cursor: 'pointer', position: 'relative',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {folder}
+                      {active && (
+                        <div style={{
+                          position: 'absolute', bottom: 0, left: 14, right: 14, height: 3,
+                          background: '#FFFFFF', borderRadius: '3px 3px 0 0'
+                        }} />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {realtimeStatus === 'error' && (
+              <div style={{ background: '#7F1D1D', color: '#FEE2E2', padding: '8px 14px', fontSize: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Connection check: {dbErrorMsg}</span>
+              </div>
+            )}
+
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              {filteredChats.map((chat) => {
+                const msgs = messagesByChat[chat.id] || [];
+                const lastMsg = msgs[msgs.length - 1];
+                const parsedLast = lastMsg ? parseContent(lastMsg.content) : null;
+                const draftText = drafts[chat.id];
+                const unread = unreadCounts[chat.id] || 0;
+
+                let preview = chat.bio;
+                let timeLabel = '';
+                let isOutgoingLast = false;
+
+                if (draftText) {
+                  preview = draftText;
+                } else if (lastMsg) {
+                  isOutgoingLast = lastMsg.sender_name === currentUser.name;
+                  const bodyText = parsedLast.kind === 'voice' ? `🎤 Voice message (${parsedLast.duration})` : parsedLast.text;
+                  preview = chat.type === 'group' ? `${isOutgoingLast ? 'You' : lastMsg.sender_name}: ${bodyText}` : bodyText;
+                  timeLabel = formatTime(lastMsg.created_at);
+                }
+
+                return (
+                  <div
+                    key={chat.id}
+                    onClick={() => openChat(chat.id)}
+                    style={{
+                      display: 'flex', alignItems: 'center', padding: '10px 14px', gap: 13,
+                      cursor: 'pointer', background: theme.bg, position: 'relative'
+                    }}
+                  >
+                    <div style={{ position: 'relative', flexShrink: 0 }}>
+                      <div style={{
+                        width: 54, height: 54, borderRadius: '50%', background: chat.color,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        color: '#FFF', fontWeight: 700, fontSize: 19
+                      }}>
+                        {chat.id === 'saved-messages' ? <Icon name="bookmark" size={24} color="#FFF" /> : chat.initials}
+                      </div>
+                      {chat.online && chat.id !== 'saved-messages' && (
+                        <span style={{
+                          position: 'absolute', bottom: 2, right: 2, width: 13, height: 13,
+                          borderRadius: '50%', background: '#4ECC5E', border: `2.5px solid ${theme.bg}`
+                        }} />
+                      )}
+                    </div>
+
+                    <div style={{ flex: 1, minWidth: 0, borderBottom: `1px solid ${theme.divider}`, paddingBottom: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <span style={{
+                          fontWeight: 600, fontSize: 16, color: theme.textPrimary,
+                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+                        }}>
+                          {chat.name}
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                          {isOutgoingLast && <Icon name="check-double" size={16} color={theme.bubbleOutTime} />}
+                          <span style={{ fontSize: 12, color: unread > 0 ? theme.accent : theme.textSecondary }}>
+                            {timeLabel}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <div style={{
+                          fontSize: 14, color: theme.textSecondary,
+                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1
+                        }}>
+                          {draftText && <span style={{ color: '#EF4444', fontWeight: 600 }}>Draft: </span>}
+                          {preview}
+                        </div>
+
+                        {unread > 0 ? (
+                          <span style={{
+                            minWidth: 22, height: 22, borderRadius: 11, padding: '0 6px',
+                            background: chat.muted ? theme.badgeMuted : theme.badgeBg,
+                            color: '#FFF', fontSize: 12, fontWeight: 700,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                          }}>
+                            {unread}
+                          </span>
+                        ) : chat.pinned ? (
+                          <Icon name="pin" size={16} color={theme.textSecondary} />
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={() => setNewRoomModal(true)}
+              style={{
+                position: 'fixed', bottom: 20, right: 20, width: 56, height: 56,
+                borderRadius: '50%', background: theme.accent, border: 'none',
+                boxShadow: '0 4px 14px rgba(0,0,0,0.32)', display: 'flex',
+                alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 50
+              }}
+              title="New Real-Time Room"
+            >
+              <Icon name="pencil" size={23} color="#FFFFFF" />
+            </button>
+
+            {newRoomModal && (
+              <div
+                onClick={() => setNewRoomModal(false)}
+                style={{
+                  position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 600,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20
+                }}
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ width: '100%', maxWidth: 340, background: theme.cardBg, borderRadius: 16, padding: 20, color: theme.textPrimary }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 17, marginBottom: 6 }}>Create Real-Time Room</div>
+                  <div style={{ fontSize: 12.5, color: theme.textSecondary, marginBottom: 14 }}>
+                    Anyone with the same room name can chat live in real time.
+                  </div>
+                  <input
+                    autoFocus
+                    type="text"
+                    value={newRoomName}
+                    onChange={(e) => setNewRoomName(e.target.value)}
+                    placeholder="Room name (e.g. Friends Group)"
+                    style={{
+                      width: '100%', padding: '11px 13px', borderRadius: 10,
+                      border: `1.5px solid ${theme.accent}`, background: theme.bgSecondary,
+                      color: theme.textPrimary, fontSize: 15, outline: 'none', marginBottom: 14
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                    <button onClick={() => setNewRoomModal(false)} style={{ padding: '9px 14px', borderRadius: 8, border: 'none', background: 'transparent', color: theme.textSecondary, fontWeight: 600 }}>
+                      Cancel
+                    </button>
+                    <button onClick={handleCreateRoom} style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: theme.accent, color: '#FFF', fontWeight: 600 }}>
+                      Create
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      const renderConversationScreen = () => {
+        const msgs = messagesByChat[activeChat.id] || [];
+
+        return (
+          <div className="screen-enter" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.chatBg }}>
+            <div style={{
+              background: theme.topBar, color: theme.topBarText,
+              paddingTop: 'env(safe-area-inset-top)', boxShadow: '0 1px 4px rgba(0,0,0,0.18)', zIndex: 10
+            }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 8px', gap: 10 }}>
+                <button onClick={closeChat} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                  <Icon name="back" size={23} color="#FFF" />
+                </button>
+
+                <div
+                  onClick={() => { setProfileTarget(activeChat); setScreen('profile'); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 11, flex: 1, minWidth: 0, cursor: 'pointer' }}
+                >
+                  <div style={{
+                    width: 40, height: 40, borderRadius: '50%', background: activeChat.color,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontWeight: 700, fontSize: 15, color: '#FFF', flexShrink: 0
+                  }}>
+                    {activeChat.initials}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {activeChat.name}
+                    </div>
+                    <div style={{ fontSize: 12, color: theme.topBarSub }}>
+                      {realtimeStatus === 'live' ? `${activeChat.members} • Live` : activeChat.members}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => { setProfileTarget(activeChat); setScreen('profile'); }}
+                  style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 8 }}
+                >
+                  <Icon name="phone" size={20} color="#FFF" />
+                </button>
+              </div>
+            </div>
+
+            <div style={{
+              flex: 1, overflowY: 'auto', padding: '12px 10px',
+              backgroundImage: theme.chatPattern, backgroundSize: '18px 18px',
+              display: 'flex', flexDirection: 'column', gap: 6
+            }}>
+              <div style={{ alignSelf: 'center', margin: '4px 0 8px' }}>
+                <span style={{
+                  background: 'rgba(0,0,0,0.28)', color: '#FFF', fontSize: 12,
+                  fontWeight: 600, padding: '4px 12px', borderRadius: 99
+                }}>
+                  {realtimeStatus === 'live' ? 'Real-Time Sync Active' : 'Today'}
+                </span>
+              </div>
+
+              {msgs.length === 0 && (
+                <div style={{
+                  alignSelf: 'center', marginTop: 40, textAlign: 'center', maxWidth: 270,
+                  background: 'rgba(0,0,0,0.25)', color: '#FFF', padding: '16px 18px', borderRadius: 16
+                }}>
+                  <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>No messages yet</div>
+                  <div style={{ fontSize: 12.5, opacity: 0.85 }}>
+                    Send a message below — it will appear in real time across all connected devices!
+                  </div>
+                </div>
+              )}
+
+              {msgs.map((msg) => {
+                const isOut = msg.sender_name === currentUser.name;
+                const parsed = parseContent(msg.content);
+
+                return (
+                  <div
+                    key={msg.id}
+                    onDoubleClick={() => setReplyingTo({ sender: msg.sender_name, text: parsed.kind === 'voice' ? 'Voice message' : parsed.text })}
+                    style={{
+                      alignSelf: isOut ? 'flex-end' : 'flex-start',
+                      maxWidth: '82%',
+                      background: isOut ? theme.bubbleOut : theme.bubbleIn,
+                      color: theme.textPrimary,
+                      borderRadius: isOut ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                      padding: '7px 11px 6px',
+                      boxShadow: '0 1px 2px rgba(0,0,0,0.14)',
+                      position: 'relative',
+                      fontSize: `${fontSize}px`,
+                      lineHeight: 1.38
+                    }}
+                  >
+                    {!isOut && (
+                      <div style={{ fontSize: 12.5, fontWeight: 700, color: theme.accent, marginBottom: 2 }}>
+                        {msg.sender_name}
+                      </div>
+                    )}
+
+                    {parsed.replyTo && (
+                      <div style={{
+                        borderLeft: `3px solid ${theme.replyBar}`,
+                        background: 'rgba(128,128,128,0.12)',
+                        borderRadius: '4px 8px 8px 4px',
+                        padding: '4px 8px',
+                        marginBottom: 5,
+                        fontSize: 12.5
+                      }}>
+                        <div style={{ fontWeight: 700, color: theme.replyBar }}>{parsed.replyTo.sender}</div>
+                        <div style={{ color: theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {parsed.replyTo.text}
+                        </div>
+                      </div>
+                    )}
+
+                    {parsed.kind === 'voice' ? (
+                      <VoiceBubblePlayer
+                        isOut={isOut}
+                        theme={theme}
+                        duration={parsed.duration}
+                        msgId={msg.id}
+                        activeVoiceId={activeVoiceId}
+                        setActiveVoiceId={setActiveVoiceId}
+                      />
+                    ) : (
+                      <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>
+                        {parsed.text}
+                        <span style={{ display: 'inline-block', width: isOut ? 68 : 52 }} />
+                      </div>
+                    )}
+
+                    <div style={{
+                      position: 'absolute', bottom: 4, right: 9,
+                      display: 'flex', alignItems: 'center', gap: 3,
+                      fontSize: 10.5, color: isOut ? theme.bubbleOutTime : theme.bubbleInTime
+                    }}>
+                      <span>{formatTime(msg.created_at)}</span>
+                      {isOut && <Icon name="check-double" size={14} color={theme.bubbleOutTime} />}
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+
+            {replyingTo && (
+              <div style={{
+                background: theme.inputBg, borderTop: `1px solid ${theme.divider}`,
+                padding: '7px 14px', display: 'flex', alignItems: 'center', gap: 10
+              }}>
+                <Icon name="reply" size={19} color={theme.accent} />
+                <div style={{ flex: 1, minWidth: 0, borderLeft: `2.5px solid ${theme.accent}`, paddingLeft: 8 }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: theme.accent }}>Reply to {replyingTo.sender}</div>
+                  <div style={{ fontSize: 12.5, color: theme.textSecondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {replyingTo.text}
+                  </div>
+                </div>
+                <button onClick={() => setReplyingTo(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: theme.textSecondary }}>
+                  <Icon name="close" size={19} />
+                </button>
+              </div>
+            )}
+
+            <div style={{
+              background: theme.inputBg, padding: '6px 8px',
+              paddingBottom: 'calc(6px + env(safe-area-inset-bottom))',
+              display: 'flex', alignItems: 'flex-end', gap: 8,
+              borderTop: `1px solid ${theme.divider}`
+            }}>
+              <div style={{
+                flex: 1, display: 'flex', alignItems: 'center',
+                background: theme.name === 'Light' ? '#F4F4F5' : 'rgba(255,255,255,0.06)',
+                borderRadius: 22, padding: '4px 14px', minHeight: 44
+              }}>
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  placeholder="Message"
+                  style={{
+                    flex: 1, background: 'transparent', border: 'none',
+                    color: theme.textPrimary, fontSize: 15.5, outline: 'none'
+                  }}
+                />
+              </div>
+
+              {inputText.trim() ? (
+                <button
+                  onClick={() => handleSendMessage()}
+                  style={{
+                    width: 44, height: 44, borderRadius: '50%', border: 'none',
+                    background: theme.accent, color: '#FFF', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0
+                  }}
+                >
+                  <Icon name="send" size={20} color="#FFFFFF" />
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleSendMessage('0:08')}
+                  title="Send Voice Waveform Note"
+                  style={{
+                    width: 44, height: 44, borderRadius: '50%', border: 'none',
+                    background: theme.accent, color: '#FFF', display: 'flex',
+                    alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0
+                  }}
+                >
+                  <Icon name="mic" size={21} color="#FFFFFF" />
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const renderContactsScreen = () => {
+        const contacts = chats
+          .filter((c) => c.type === 'personal' && c.id !== 'saved-messages')
+          .sort((a, b) => (contactSort === 'name' ? a.name.localeCompare(b.name) : (b.online ? 1 : 0) - (a.online ? 1 : 0)));
+
+        return (
+          <div className="screen-enter" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.bg }}>
+            <div style={{ background: theme.topBar, color: '#FFF', paddingTop: 'env(safe-area-inset-top)' }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 10px', gap: 14 }}>
+                <button onClick={() => setScreen('list')} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                  <Icon name="back" size={23} color="#FFF" />
+                </button>
+                <span style={{ flex: 1, fontSize: 19, fontWeight: 600 }}>Contacts</span>
+                <button
+                  onClick={() => setContactSort((s) => (s === 'seen' ? 'name' : 'seen'))}
+                  style={{ background: 'rgba(255,255,255,0.16)', border: 'none', borderRadius: 8, padding: '5px 10px', color: '#FFF', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+                >
+                  {contactSort === 'seen' ? 'By Last Seen' : 'By Name'}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <div
+                onClick={() => setNewRoomModal(true)}
+                style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 18px', color: theme.accent, fontWeight: 600, fontSize: 15, cursor: 'pointer' }}
+              >
+                <Icon name="users" size={22} color={theme.accent} />
+                <span>New Real-Time Group</span>
+              </div>
+
+              <div style={{ background: theme.bgSecondary, padding: '7px 16px', fontSize: 12.5, fontWeight: 600, color: theme.textSecondary }}>
+                Sorted {contactSort === 'seen' ? 'by last seen time' : 'alphabetically'}
+              </div>
+
+              {contacts.map((c) => (
+                <div
+                  key={c.id}
+                  onClick={() => openChat(c.id)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '11px 16px', cursor: 'pointer' }}
+                >
+                  <div style={{
+                    width: 46, height: 46, borderRadius: '50%', background: c.color,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    color: '#FFF', fontWeight: 700, fontSize: 17
+                  }}>
+                    {c.initials}
+                  </div>
+                  <div style={{ flex: 1, borderBottom: `1px solid ${theme.divider}`, paddingBottom: 10 }}>
+                    <div style={{ fontWeight: 600, fontSize: 15.5, color: theme.textPrimary }}>{c.name}</div>
+                    <div style={{ fontSize: 13, color: c.online ? theme.accent : theme.textSecondary }}>{c.members}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
+      const renderProfileScreen = () => {
+        const isSelf = !profileTarget;
+        const target = isSelf
+          ? {
+              name: currentUser.name,
+              username: currentUser.username,
+              phone: currentUser.phone,
+              bio: currentUser.bio,
+              members: 'online',
+              color: theme.accent,
+              initials: currentUser.name.slice(0, 2).toUpperCase(),
+            }
+          : profileTarget;
+
+        return (
+          <div className="screen-enter" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.bgSecondary, color: theme.textPrimary }}>
+            <div style={{ background: theme.topBar, color: '#FFF', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 20 }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 10px', justifyContent: 'space-between' }}>
+                <button onClick={() => setScreen(isSelf ? 'list' : 'chat')} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                  <Icon name="back" size={23} color="#FFF" />
+                </button>
+                <span style={{ fontWeight: 600, fontSize: 18 }}>{isSelf ? 'My Profile' : 'Info'}</span>
+                <div style={{ width: 35 }} />
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '6px 20px 0' }}>
+                <div style={{
+                  width: 68, height: 68, borderRadius: '50%', background: target.color,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 25, fontWeight: 700, border: '2px solid rgba(255,255,255,0.35)'
+                }}>
+                  {target.initials}
+                </div>
+                <div>
+                  <div style={{ fontSize: 20, fontWeight: 700 }}>{target.name}</div>
+                  <div style={{ fontSize: 13.5, opacity: 0.85, marginTop: 2 }}>{target.members}</div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: theme.cardBg, padding: '14px 18px', marginTop: 10 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: theme.accent, marginBottom: 12 }}>Info</div>
+              {target.phone && (
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ fontSize: 15, color: theme.textPrimary }}>{target.phone}</div>
+                  <div style={{ fontSize: 12, color: theme.textSecondary }}>Mobile</div>
+                </div>
+              )}
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontSize: 15, color: theme.textPrimary }}>{target.username}</div>
+                <div style={{ fontSize: 12, color: theme.textSecondary }}>Username</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 15, color: theme.textPrimary }}>{target.bio}</div>
+                <div style={{ fontSize: 12, color: theme.textSecondary }}>Bio</div>
+              </div>
+            </div>
+
+            {!isSelf && (
+              <div style={{ padding: 16 }}>
+                <button
+                  onClick={() => openChat(target.id)}
+                  style={{
+                    width: '100%', padding: '13px', borderRadius: 12, border: 'none',
+                    background: theme.accent, color: '#FFF', fontWeight: 700, fontSize: 15, cursor: 'pointer'
+                  }}
+                >
+                  Send Real-Time Message
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      const renderSettingsScreen = () => {
+        return (
+          <div className="screen-enter" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.bgSecondary, color: theme.textPrimary }}>
+            <div style={{ background: theme.topBar, color: '#FFF', paddingTop: 'env(safe-area-inset-top)' }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 10px', gap: 14 }}>
+                <button onClick={() => setScreen('list')} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                  <Icon name="back" size={23} color="#FFF" />
+                </button>
+                <span style={{ fontSize: 19, fontWeight: 600 }}>Settings</span>
+              </div>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <div style={{ background: theme.cardBg, padding: '16px 18px', marginBottom: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: theme.accent, marginBottom: 10 }}>Account Identity (Live Sender Name)</div>
+                <input
+                  type="text"
+                  value={currentUser.name}
+                  onChange={(e) => setCurrentUser({ ...currentUser, name: e.target.value })}
+                  style={{
+                    width: '100%', padding: '10px 12px', borderRadius: 10,
+                    border: `1px solid ${theme.divider}`, background: theme.bgSecondary,
+                    color: theme.textPrimary, fontSize: 15, marginBottom: 10, outline: 'none'
+                  }}
+                />
+                <input
+                  type="text"
+                  value={currentUser.bio}
+                  onChange={(e) => setCurrentUser({ ...currentUser, bio: e.target.value })}
+                  placeholder="Bio"
+                  style={{
+                    width: '100%', padding: '10px 12px', borderRadius: 10,
+                    border: `1px solid ${theme.divider}`, background: theme.bgSecondary,
+                    color: theme.textPrimary, fontSize: 14, outline: 'none'
+                  }}
+                />
+              </div>
+
+              <div style={{ background: theme.cardBg, padding: '16px 18px', marginBottom: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: theme.accent, marginBottom: 12 }}>Appearance Theme</div>
+                <div style={{ display: 'flex', gap: 10 }}>
+                  {Object.entries(THEMES).map(([key, t]) => (
+                    <button
+                      key={key}
+                      onClick={() => setThemeKey(key)}
+                      style={{
+                        flex: 1, padding: '11px 8px', borderRadius: 10,
+                        border: themeKey === key ? `2px solid ${theme.accent}` : `1px solid ${theme.divider}`,
+                        background: t.bg, color: t.textPrimary, fontWeight: 600, fontSize: 13, cursor: 'pointer'
+                      }}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+
+                <div style={{ marginTop: 18 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, marginBottom: 6 }}>
+                    <span>Message Text Size</span>
+                    <span style={{ color: theme.accent, fontWeight: 700 }}>{fontSize}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="13"
+                    max="19"
+                    value={fontSize}
+                    onChange={(e) => setFontSize(Number(e.target.value))}
+                    style={{ width: '100%', accentColor: theme.accent }}
+                  />
+                </div>
+              </div>
+
+              <div
+                onClick={() => setScreen('notifications')}
+                style={{
+                  background: theme.cardBg, padding: '15px 18px', display: 'flex',
+                  alignItems: 'center', gap: 16, cursor: 'pointer'
+                }}
+              >
+                <Icon name="bell" size={22} color={theme.accent} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 600, fontSize: 15.5 }}>Notifications and Sounds</div>
+                  <div style={{ fontSize: 12.5, color: theme.textSecondary }}>Private chats, groups, badges, in-app alerts</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const renderNotificationsScreen = () => {
+        const togglePref = (key) => setNotifPrefs((p) => ({ ...p, [key]: !p[key] }));
+
+        const SwitchRow = ({ label, sub, prefKey }) => (
+          <div
+            onClick={() => togglePref(prefKey)}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '13px 18px', borderBottom: `1px solid ${theme.divider}`, cursor: 'pointer'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 500, color: theme.textPrimary }}>{label}</div>
+              {sub && <div style={{ fontSize: 12.5, color: theme.textSecondary, marginTop: 2 }}>{sub}</div>}
+            </div>
+            <div style={{
+              width: 44, height: 24, borderRadius: 12,
+              background: notifPrefs[prefKey] ? theme.accent : 'rgba(128,128,128,0.35)',
+              position: 'relative', transition: 'background 0.2s', flexShrink: 0
+            }}>
+              <div style={{
+                width: 18, height: 18, borderRadius: '50%', background: '#FFF',
+                position: 'absolute', top: 3, left: notifPrefs[prefKey] ? 23 : 3,
+                transition: 'left 0.2s'
+              }} />
+            </div>
+          </div>
+        );
+
+        return (
+          <div className="screen-enter" style={{ display: 'flex', flexDirection: 'column', height: '100%', background: theme.bgSecondary, color: theme.textPrimary }}>
+            <div style={{ background: theme.topBar, color: '#FFF', paddingTop: 'env(safe-area-inset-top)' }}>
+              <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 10px', gap: 14 }}>
+                <button onClick={() => setScreen('settings')} style={{ background: 'none', border: 'none', color: '#FFF', cursor: 'pointer', padding: 6 }}>
+                  <Icon name="back" size={23} color="#FFF" />
+                </button>
+                <span style={{ fontSize: 19, fontWeight: 600 }}>Notifications and Sounds</span>
+              </div>
+            </div>
+
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <div style={{ background: theme.cardBg, marginTop: 10 }}>
+                <div style={{ padding: '12px 18px 4px', fontSize: 13, fontWeight: 700, color: theme.accent }}>Notifications for chats</div>
+                <SwitchRow label="Private Chats" sub="Tap to change" prefKey="privateChats" />
+                <SwitchRow label="Groups" sub="Tap to change" prefKey="groups" />
+                <SwitchRow label="Channels" sub="Tap to change" prefKey="channels" />
+              </div>
+
+              <div style={{ background: theme.cardBg, marginTop: 10 }}>
+                <div style={{ padding: '12px 18px 4px', fontSize: 13, fontWeight: 700, color: theme.accent }}>In-App Notifications</div>
+                <SwitchRow label="In-App Sounds" prefKey="inAppSounds" />
+                <SwitchRow label="In-App Vibrate" prefKey="inAppVibrate" />
+                <SwitchRow label="In-App Preview" prefKey="inAppPreview" />
+                <SwitchRow label="Badge Counter" sub="Show unread message count" prefKey="badgeCounter" />
+              </div>
+
+              <div style={{ padding: 16 }}>
+                <button
+                  onClick={() => setNotifPrefs({
+                    privateChats: true, groups: true, channels: true, calls: true,
+                    badgeCounter: true, inAppSounds: true, inAppVibrate: true,
+                    inAppPreview: true, contactJoined: true, pinnedMessages: true
+                  })}
+                  style={{
+                    width: '100%', padding: '12px', borderRadius: 10, border: 'none',
+                    background: theme.cardBg, color: '#EF4444', fontWeight: 600, fontSize: 14.5, cursor: 'pointer'
+                  }}
+                >
+                  Reset All Notifications
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      return (
+        <div style={{ width: '100%', height: '100%', maxWidth: 520, margin: '0 auto', position: 'relative', overflow: 'hidden', boxShadow: '0 0 30px rgba(0,0,0,0.25)' }}>
+          {renderNameSetupModal()}
+          {renderDrawer()}
+          {screen === 'list' && renderChatListScreen()}
+          {screen === 'chat' && renderConversationScreen()}
+          {screen === 'contacts' && renderContactsScreen()}
+          {screen === 'profile' && renderProfileScreen()}
+          {screen === 'settings' && renderSettingsScreen()}
+          {screen === 'notifications' && renderNotificationsScreen()}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.log('SW registration skipped:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
